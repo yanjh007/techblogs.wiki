@@ -1,11 +1,23 @@
-如题：
 
-越来越多的前端应用和模式，需要HTTPS的支持，但开发环境通常没有本地PKI体系，
-主要MakeCert软件，这个软件会帮助你可以创建想要使用的SSL证书和Key，可以部署在Nginx或Fastify等系统中，作为开发时使用。
+
+越来越多的前端应用和功能，需要HTTPS的支持，但开发环境通常没有本地PKI体系。
+虽然可以使用OpenSSL来创建自签名证书，但过程和操作比较复杂。可以考虑使用mkCert软件，来简化操作，其可以帮助你可以创建想要使用的SSL证书和Key，部署在Nginx或Fastify等系统中，支持开发中的使用。
+
 
 
 # 安装Mkcert
+
+项目地址在:
 https://github.com/FiloSottile/mkcert
+
+以debian为例
+sudo apt-get update
+sudo apt install wget libnss3-tools
+
+export VER="v1.4.1" && wget -O mkcert https://github.com/FiloSottile/mkcert/releases/download/${VER}/mkcert-${VER}-linux-amd64
+$ chmod +x  mkcert
+$ sudo mv mkcert /usr/local/bin
+
 
 # 配置Web
 
