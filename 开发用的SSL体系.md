@@ -11,13 +11,20 @@
 https://github.com/FiloSottile/mkcert
 
 以debian为例
+
+```
 sudo apt-get update
 sudo apt install wget libnss3-tools
+```
+
 
 export VER="v1.4.1" && wget -O mkcert https://github.com/FiloSottile/mkcert/releases/download/${VER}/mkcert-${VER}-linux-amd64
-$ chmod +x  mkcert
-$ sudo mv mkcert /usr/local/bin
 
+chmod +x  mkcert
+
+sudo mv mkcert /usr/local/bin
+
+$ mkcert -install
 
 # 配置Web
 
