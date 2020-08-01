@@ -60,7 +60,12 @@ crypto是nodejs的标准内置模块，可以直接引用。并同时设置密�
 
 ## 服务端信息签名
 
-
+    // content prepared
+    const clientid = Math.random().toString(36).slice(2,10);
+    const scontent  = JSON.stringify({ cid: clientid, name: "中国" });
+    // create hmac with type and key update content and digest out put hex 
+    let sign2 = crypto.createHmac("sha256",shareKey2).update(scontent).digest("hex");
+    console.log("Server Signed:",clientid,sign2);
 
 
 # 客户端
@@ -131,8 +136,18 @@ crypto是nodejs的标准内置模块，可以直接引用。并同时设置密�
     // convert to hex string
     sign = sjcl.codec.hex.fromBits(sign);
 
-在服务器端，使用客户端对应的共享密钥对原文进行相同的操作，并比较操作结果，确认签名有效。
+    // prepare the content 
+    const clientid = Math.random().toString(36).slice(2,10);
+    const scontent  = JSON.stringify({ cid: clientid, name: "中国" });
+    // create hmac from key use utf8 decode
+    let hmac = new sjcl.misc.hmac(sjcl.codec.utf8String.toBits(shareKey2));
+    // encode content default utf8
+    let sign = hmac.encrypt(scontent);
+    // convert to hex format
+    sign = sjcl.codec.hex.fromBits(sign);
 
+**需要注意**，虽然使用前面的hex共享密钥，但也必须使用uft-8进行转化，否则会和服务端产生不一致的情况
+在服务器端，使用客户端对应的共享密钥对原文进行相同的操作，并比较操作结果，确认签名有效。
 
 ## sjcl和crypto兼容问题
 在本案的技术规范中，SJCL和crypto也不是无缝兼容的，当可以进行技术处理，主要有两个需要注意的问题，
