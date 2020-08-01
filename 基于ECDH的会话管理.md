@@ -34,4 +34,12 @@
 显然在客户端和浏览器环境中，无法使用crypto，考虑到SJCL在浏览器环境中算是一个非常强大和容易使用的安全算法选项，因此，在浏览器中还是沿用SJCL，但需要对使用的方式配合服务器端crypto来进行相应的调整。
 
 
-# 
+客户端算法的过程和内容包括
+
+# 生成密钥对
+
+>  // key type
+>  const EC_TYPE = sjcl.ecc.curves.k256
+
+>  // gen pair and get pub and sec
+>  let pair = sjcl.ecc.elGamal.generateKeys(EC_TYPE)
