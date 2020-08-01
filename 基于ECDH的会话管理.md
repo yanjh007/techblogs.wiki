@@ -26,6 +26,39 @@
 基于性能的考虑，在比较大的应用规模和强度的环境中，原有的基于SJCL服务端实现的ECC私钥解密和功能应用的模式已经不太适用，显示为大量并发时，服务器的CPU占用率显著提高，并成为请求处理的瓶颈。以此，在放弃在服务端使用SJCL的同时，也不考虑使用第三方脚本化的程序库，而优先考虑系统和框架原生程序库。
 在Nodejs上，使用系统内置原生的安全算法库crypto。
 
+const clientid = Math.random().toString(36).slice(2,10);
+服务端的相关操作流程和实现如下：
+
+## 引入crypto模块
+const 
+crypto  = require('crypto')
+EC_TYPE = "secp256k1";
+
+crypto是nodejs的标准内置模块，可以直接引用。并同时设置密钥类型为secp256k1。
+
+## 创建和设置服务端密钥对
+
+    // Server Key store ...
+    const alice_vkey = "451c6de369028a6e6114dcdf4e8f575ae10234818fd91ac1c477bd255af53081";
+    // create key object 
+    const alice = crypto.createECDH(EC_TYPE);
+    // set private key from hex bits
+    alice.setPrivateKey(Buffer.from(alice_vkey,"hex"));
+    // get public key hex string 
+    let alice_pkey = alice.getPublicKey("hex");
+
+服务端密钥对象恢复后，可以重复使用
+
+## 获取客户端公钥生成共享密钥
+     
+    // from client key add 04 
+    if (cpkey.length==128) cpkey = "04"+cpkey // add from sjcl client
+    let shareKey = alice.computeSecret(Buffer.from(cpkey,"hex")).toString("hex");
+
+## 服务端信息加密
+
+
+## 服务端信息签名
 
 
 
@@ -70,6 +103,10 @@
 代码中可以看到，公钥序列化时，是将两个公钥参数(x和y)进行了拼接。
 需要注意这里私钥和公钥反序列化时，用的方法时不同的。公钥直接使用了字符串，而私钥使用了field.fromBits方法
 
+## 获取公钥
+使用标准的AJAX HTTP GET方法，并将客户端公钥作为请求参数，可以获取服务端公钥和分配给客户端的ID。
+具体方法略。
+
 ## 计算共享密钥
 可以根据本方的私钥，和对方的公钥（从接口获取），计算共享密钥
 
@@ -79,6 +116,23 @@
      SHARE_KEY = sjcl.codec.hex.fromBits(cprv.dhJavaEc(apub))
 
 如果两方都是SJCL，则使用dh方法；这里另一方为crypto或者java系统，需要使用dhJavaEc方法。
+
+
+## 信息加密
+
+
+## 信息签名
+可以使用共享密钥对信息原文字符串进行HMAC操作，获取该该信息的签名信息。
+
+    //  create hmac from key with format bits
+    let hmac = new sjcl.misc.hmac(sjcl.codec.hex.toBits(shareKey2));
+    // hmac encode content
+    let sign = hmac.encrypt(JSON.stringify({ cid: clientid, name: "中国" }));
+    // convert to hex string
+    sign = sjcl.codec.hex.fromBits(sign);
+
+在服务器端，使用客户端对应的共享密钥对原文进行相同的操作，并比较操作结果，确认签名有效。
+
 
 ## sjcl和crypto兼容问题
 在本案的技术规范中，SJCL和crypto也不是无缝兼容的，当可以进行技术处理，主要有两个需要注意的问题，
