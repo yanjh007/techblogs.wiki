@@ -35,11 +35,46 @@
 
 
 客户端算法的过程和内容包括
+## 引入SJCL库
 
-# 生成密钥对
+    <script src="/js/sjcl.js"></script>
 
->  // key type
->  const EC_TYPE = sjcl.ecc.curves.k256
+需要注意我们引入的sjcl文件需要包含ECC，我们的版本已经经过精简处理，为44751字节。
 
->  // gen pair and get pub and sec
->  let pair = sjcl.ecc.elGamal.generateKeys(EC_TYPE)
+## 生成密钥对
+
+    // key type
+    const EC_TYPE = sjcl.ecc.curves.k256
+
+    // gen pair and get pub and sec
+    let pair = sjcl.ecc.elGamal.generateKeys(EC_TYPE)
+
+要进行ECDH计算或者非对称加解密，需要选择elGamal算法和对象。
+生成的结果为一个密钥对对象，需要对公钥和私钥分别进行序列化，才能够被保存和恢复。
+
+## 密钥序列化和反序列化
+
+    // serialize private key
+     VKEY = sjcl.codec.hex.fromBits(pair.sec.get())
+     
+    // private key from key string
+    let cprv = new sjcl.ecc.elGamal.secretKey(EC_TYPE, EC_TYPE.field.fromBits(sjcl.codec.hex.toBits(VKEY)))
+
+    // serialize public key and conact x and y
+    let pub  = pair.pub.get() 
+    PKEY = sjcl.codec.hex.fromBits(pub.x.concat(pub.y));
+
+    // generate public key from key string 
+    let apub = new sjcl.ecc.elGamal.publicKey(EC_TYPE, sjcl.codec.hex.toBits(PKEY))
+
+代码中可以看到，公钥序列化时，是将两个公钥参数(x和y)进行了拼接。
+需要注意这里私钥和公钥反序列化时，用的方法时不同的。公钥直接使用了字符串，而私钥使用了field.fromBits方法
+
+
+
+## sjcl和crypto兼容问题
+
+
+
+
+
