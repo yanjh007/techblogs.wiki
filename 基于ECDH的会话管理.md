@@ -70,10 +70,20 @@
 代码中可以看到，公钥序列化时，是将两个公钥参数(x和y)进行了拼接。
 需要注意这里私钥和公钥反序列化时，用的方法时不同的。公钥直接使用了字符串，而私钥使用了field.fromBits方法
 
+## 计算共享密钥
+可以根据本方的私钥，和对方的公钥（从接口获取），计算共享密钥
 
+     // cprv is private key object recover from keystring 
+     // apub if public key object recover from keystring 
+     // compute DH key
+     SHARE_KEY = sjcl.codec.hex.fromBits(cprv.dhJavaEc(apub))
+
+如果两方都是SJCL，则使用dh方法；这里另一方为crypto或者java系统，需要使用dhJavaEc方法。
 
 ## sjcl和crypto兼容问题
-
+在本案的技术规范中，SJCL和crypto也不是无缝兼容的，当可以进行技术处理，主要有两个需要注意的问题，
+1. 默认情况下crypto和SJCL的公钥长度不同，分别为128和130，其差异在于crypto的公钥hex字符串头多了"04"两个字符，在两方需要分别进行增加和裁剪处理
+2. 进行密钥协商时，sjcl不能直接使用DH方法，需要使用兼容的dhJavaEc方法
 
 
 
