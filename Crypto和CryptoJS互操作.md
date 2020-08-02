@@ -190,8 +190,11 @@ crypto.createDecipheriv('aes-256-cbc', key2, Buffer.from(salt2+salt2,"hex"));
 let crypted = cipher.update(message, 'utf8', 'base64');
 crypted += cipher.final('base64');
 
-
-
+## 想法和感悟
+虽然都是Javascript语言，但如果要在服务端和客户端选择不同的技术框架，还是需要做很多适配的工作，特别是安全算法方面，本身的算法模式和参数选项比较多，编码和对象格式不已，很容易产生不兼容的问题。
+在各个环节中，最重要的不是加密和解密的实现，而是密钥的生成方式，以及IV的注入。
+CryptoJS不支持CCM模式，是比较可惜的地方，如果对安全性有更高要求得话，只能用外部的信息签名和验证方式，保证信息的完整和不可篡改性。
+SJCL虽然易用，但具体实现细节不太清楚，可能需要深入了解和充分实验，才能够实现和crypto的匹配。
 
 
 
