@@ -5,6 +5,10 @@ SJCL是独立的纯Javascript算法库，可以独立工作，无第三方依赖
 
 当前SJCL的最新版本是1.0.4，主干代码更新于2016年。
 
+SJCL基本上是为浏览器的运行环境测试，下面的链接可以测试SJCL对于当前浏览器的兼容程度：
+
+https://bitwiseshiftleft.github.io/sjcl/browserTest/
+
 我们认为SJCL的主要特点是架构设计水平高、设计和架构清晰合理、运行稳定可靠、无依赖方便移植、熟悉其理念后应用和集成比较方便。其压缩后的库文件比较小(42k)，和其他纯JS算法库相比，性能比较好。另一个显著的特点时其对ECC的支持比较好，使用比较方便。
 
 作为一个开源算法库，它主要使用工业标准的AES算法(128/192/256)，支持SHA256摘要函数；HMAC认证编码；PBKFS2密码强化；和CCM和OCB认证加密模式。其内置的参数和配置就已经能够提供很好的攻击防护和完整性检验。
@@ -36,12 +40,110 @@ SJCL的技术文档页面是:
 
 http://bitwiseshiftleft.github.io/sjcl/doc/
 
+# 环境准备
+
+## 源代码和功能模块定制
+下来命令可以复制源代码，并编译为所需要的版本
+
+    $ git clone https://github.com/bitwiseshiftleft/sjcl.git
+    $ cd sjcl
+    $ ./configure # Requests for extensions go here, e.g. --with-ecc --with-srp
+    $ make sjcl.js
+   $ make test  # If any of the tests fail, beware.
+
+
+## 浏览器引用
+直接引用生成的sjcl.js文件
+
+   <html>
+     <head>
+        ...
+        <script type="text/javascript" src="./sjcl.js"></script>
+    </head>
+    ...
+    </html>
+
+引用后，可以在浏览器中直接操作sjcl对象。
+
+## Nodejs引用和示例
+在Nodejs项目中，也可以将文件直接复制到项目文件夹中，通过require命令引用，同样使用sjcl对象
+
+    var sjcl = require('./sjcl.js')
+
+    var ciphertext = sjcl.encrypt("password", "Hello World!")
+    var plaintext = sjcl.decrypt("password", ciphertext)
+
+    console.log(ciphertext)
+    console.log(plaintext)
+
+    // 结果
+    {"iv":"A0DOQPxWAlJ5LHjoyhGWcw==","v":1,"iter":1000,"ks":128,"ts":64,"mode":"ccm","adata":"","cipher":"aes",
+    "salt":"Kk+ws1Xj0Xo=","ct":"NCPpLCHLLO5mBOGpSUpHdXPgKZA="}
+    Hello World!
+
+需要注意，sjcl默认的加密方法，加密后的结果是一个JSON对象的UTF-8字符串，包括了实际加密内容(ct)和一些可以公开的加密参数，后面讲进行具体分析。
+
 # 参考基准性能测试
 
 为了检查SJCL在Nodejs环境中的运行性能，我们编写了简单的性能测试脚本如下。
 
+    const crypto = require("crypto");
+    const sjcl   = require("./lib/sjcl");
+    // crypt and decrpyt use crypte
+    const CC = 1000;
 
+    let slist = Array(CC).fill().map(v=>{
+        return crypto.randomBytes(8).toString("hex");
+    });
 
+    let tstart = Date.now();
+    let iv, salt, cipher, encrypted, decipher, decrypted, ckey, tag;
+
+    for (let i = 0; i < CC ; i++) {
+        txt1 = slist[i];
+        // encrtyped
+        ckey = txt1;
+        // ckey = sjcl.codec.hex.toBits(txt1+txt1);
+        encrypted = sjcl.encrypt(ckey, txt1);
+
+        // decrypted
+        decrypted = sjcl.decrypt(ckey, encrypted);
+    }
+
+    console.log("SJCL:", Date.now()-tstart);
+
+    tstart = Date.now();
+
+    const 
+    ALGO = 'aes-128-ccm',
+    COPTION = {
+        authTagLength: 8
+    };
+
+    for (let i = 0; i < CC ; i++) {
+        txt1 = slist[i];
+
+        iv   = crypto.randomBytes(8);
+        salt = crypto.randomBytes(16);
+        key  = Buffer.from(txt1);
+
+        // encrtyped 
+        cipher = crypto.createCipheriv(ALGO, key, iv, COPTION);
+        encrypted = cipher.update(txt1, 'utf-8', 'base64'); // `base64` here represents output encoding
+        encrypted += cipher.final('base64');
+        tag = cipher.getAuthTag();
+    
+        // decrtypte 
+        decipher = crypto.createDecipheriv(ALGO, key, iv, COPTION);
+        decipher.setAuthTag(tag);
+
+        // `base64` encoded encrypted text
+        decrypted = decipher.update(encrypted, 'base64', 'utf-8')
+        decrypted += decipher.final('utf-8');
+    }
+    console.log("CRYPTO:", Date.now()-tstart);
+
+在一台 I7 9750H CPU的笔记本电脑上，分别计算1000轮的成绩，分别是 34340和33 (ms)。
 
 可能这个测试并不特别科学和严格，但应该能够反映和说明问题，就是在类似的应用场景中，SJCL对加密解密和处理能力，和Nodejs原生的crypto具有巨大的性能差距，典型值在1000倍以上。所以，我们认为SJCL并不适合运行在服务端这种负载集中，实时性能要求高的应用场景中。而应该尽量考虑crypto这种原生的系统和框架实现。
 
