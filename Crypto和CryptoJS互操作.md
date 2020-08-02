@@ -167,7 +167,6 @@ CryptoJS.enc.Hex.parse(salt4+salt4)
 decrypted4.toString(CryptoJS.enc.Utf8);
 
 
-
 ## crypto方面
 
 * 生成随机信息并进行编码
@@ -180,11 +179,11 @@ crypto.pbkdf2Sync(passwd, salt2, ITER, CLEN, null);
 
 * 创建加密对象，参数包括算法模式字符串、密钥和iv buffer
 
-const cipher = crypto.createCipheriv('aes-256-cbc', key3, Buffer.from(salt3+salt3,"hex"));
+crypto.createCipheriv('aes-256-cbc', key3, Buffer.from(salt3+salt3,"hex"));
 
 * 创建加密对象，参数同加密对象
 
-const decipher = crypto.createDecipheriv('aes-256-cbc', key2, Buffer.from(salt2+salt2,"hex"));
+crypto.createDecipheriv('aes-256-cbc', key2, Buffer.from(salt2+salt2,"hex"));
 
 * 加密解密过程，可以控制输入和输出编码格式
 
