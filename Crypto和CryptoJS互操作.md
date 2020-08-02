@@ -18,14 +18,39 @@ SJCL也是一个候选对象，但其默认使用的AES-CCM模式和crypto由一
 
 
 # 客户端到服务器 
+此场景是客户端和服务端协商密钥后，如果需要提交业务数据，在客户端使用密钥对业务数据进行加密，并提交给服务器；服务器接受到提交的加密数据后，按照数据内容和预先配置信息对信息进行解密，解密后进行实际业务处理。
 
 ## 客户端操作
 
-测试使用的版本是3.3.0(3的最新版本)，并使用CDN的方式引入。此文件大小约为17K。
+运行环境为浏览器，测试使用的版本是3.3.0(3的最新版本)，并使用CDN的方式引入。此文件大小约为17K。
 
     // 引用
     <script src="https://cdn.bootcdn.net/ajax/libs/crypto-js/3.3.0/crypto-js.min.js"></script>
 
+    // 共享密码或密钥
+    passwd = ".....";
+
+    // 固定参数和准备
+    let CLEN = 32;  // 密钥长度参数
+    let ITER = 1000 + Math.random()*1000 | 0; // 密钥计算轮次
+    let iv   = CryptoJS.lib.WordArray.random(8); // 随机生成初始化向量一半
+    let salt = iv.toString(); // 作为盐，为字符串
+    
+    // 密钥生成
+    let key1 = CryptoJS.PBKDF2(passwd, salt, { keySize: 256/CLEN, iterations: ITER }); 
+    console.log("Key1:",key1.toString());
+    
+    // 数据加密，结果为一个base64字符串
+    const encrypted = CryptoJS.AES.encrypt(message, key1, {
+      iv: iv.concat(iv), // two iv 
+      padding: CryptoJS.pad.Pkcs7,
+      mode: CryptoJS.mode.CBC
+    });
+
+    // 封装数据传输，格式为密文,盐和轮次
+    const encryptedString = [encrypted.toString(), salt, ITER].join(",");
+
+    // send encryptedString ....
 
 ## 服务端处理
 
@@ -36,24 +61,38 @@ SJCL也是一个候选对象，但其默认使用的AES-CCM模式和crypto由一
     // 共享密码或密钥
     passwd = ".....";
 
-    // 参数和内容提取
-    let [dtext,iv2,it2] = encryptedString.split(",");
+    // 接受数据和内容提取
+    let [dtext,salt2,it2] = encryptedString.split(",");
      
     // 密钥生成, 确认和客户端的密钥一致
-    let key2  =  crypto.pbkdf2Sync(passwd, iv2.substr(0,16), parseInt(it2), CLEN, null);
+    let key2  =  crypto.pbkdf2Sync(passwd, salt2, parseInt(it2), CLEN, null);
     console.log("Key2:",key2.toString("hex"));
      
-    // 解密对象
-     const decipher = crypto.createDecipheriv('aes-256-cbc', key2, Buffer.from(iv2,"hex"));
-let decrypted = decipher.update(dtext, 'base64', 'utf8');
-decrypted += decipher.final('utf8');
+    // 解密对象, 在服务端直接为结果字符串utf8
+     const decipher = crypto.createDecipheriv('aes-256-cbc', key2, Buffer.from(salt2+salt2,"hex"));
+     let decrypted = decipher.update(dtext, 'base64', 'utf8');
+     decrypted += decipher.final('utf8');
 
-console.log("Decryptd:",decrypted);
+     console.log("Decryptd:",decrypted);
+
+可能需要注意的信息和情况包括：
+* 基本算法是aes-256-cbc， 但需要使用随机iv和salt。
+* salt是一个字符串，但iv在两边都是字节数组或者buffer。
+* 注意结果编码
+
 
 # 服务器到客户端
+
 此场景为在服务器端在接受客户端请求后，进行业务处理生成响应数据，对数据进行加密（包括参数初始化和数据准备）。加密信息后，通过网络接口，向客户端传输加密后的信息。客户端收到数据后，对数据进行解密，并进行后一步的业务处理或者数据呈现。
 
 我们现在假设服务端和客户端已经具有共享的密码或者密钥。整个加密过程，可以分为以下几个阶段。
+
+## 服务端处理
+
+
+## 客户端处理
+
+
 
 
 
