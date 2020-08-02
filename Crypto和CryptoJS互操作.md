@@ -27,6 +27,12 @@ SJCL也是一个候选对象，但其默认使用的AES-CCM模式和crypto由一
     // 引用
     <script src="https://cdn.bootcdn.net/ajax/libs/crypto-js/3.3.0/crypto-js.min.js"></script>
 
+    // 原始信息
+    const message = JSON.stringify({
+       id: 1000,
+       name: "中国China"
+    });
+
     // 共享密码或密钥
     passwd = ".....";
 
@@ -130,21 +136,63 @@ SJCL也是一个候选对象，但其默认使用的AES-CCM模式和crypto由一
 
 所涉及到的重要方法和参数包括：
 
-CryptoJS方面
+## CryptoJS方面
 
-随机信息
+* 随机信息发生
 
 CryptoJS.lib.WordArray.random(8);
 
-密码衍生生成密钥，注意keySize，将决定加密算法位数
+* 密码衍生生成密钥，注意keySize，将决定加密算法位数
 
 CryptoJS.PBKDF2(passwd, salt, { keySize: 256/CLEN, iterations: ITER }); 
 
-AES信息加密，参数包括原文(UTF8字符串)、密钥对象、IV对象、填充模式和加密模式，长度由密钥长度觉得
+* AES信息加密，参数包括原文(UTF8字符串)、密钥对象、IV对象、填充模式和加密模式，长度由密钥长度觉得
 CryptoJS.AES.encrypt(message, key1, {
   iv: iv.concat(iv), // two iv 
   padding: CryptoJS.pad.Pkcs7,
   mode: CryptoJS.mode.CBC
 });
+
+* AES信息解密，参数包括密文(base64字符串)、密钥对象、填充模式和加密模式（和加密一致）
+CryptoJS.AES.decrypt(dtext3, key4, {
+    iv: CryptoJS.enc.Hex.parse(salt4+salt4),
+    padding: CryptoJS.pad.Pkcs7,
+    mode: CryptoJS.mode.CBC
+});
+
+* 由字符串生成字节数组对象
+CryptoJS.enc.Hex.parse(salt4+salt4)
+
+* UTF-8明文编码输出，需要指定输出类型
+decrypted4.toString(CryptoJS.enc.Utf8);
+
+
+
+## crypto方面
+
+* 生成随机信息并进行编码
+
+crypto.randomBytes(8).toString("hex");
+
+* 密码衍生生成密钥,pbkdf2算法
+
+crypto.pbkdf2Sync(passwd, salt2, ITER, CLEN, null);
+
+* 创建加密对象，参数包括算法模式字符串、密钥和iv buffer
+
+const cipher = crypto.createCipheriv('aes-256-cbc', key3, Buffer.from(salt3+salt3,"hex"));
+
+* 创建加密对象，参数同加密对象
+
+const decipher = crypto.createDecipheriv('aes-256-cbc', key2, Buffer.from(salt2+salt2,"hex"));
+
+* 加密解密过程，可以控制输入和输出编码格式
+
+let crypted = cipher.update(message, 'utf8', 'base64');
+crypted += cipher.final('base64');
+
+
+
+
 
 
