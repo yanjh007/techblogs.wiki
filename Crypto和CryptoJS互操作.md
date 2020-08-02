@@ -78,8 +78,10 @@ SJCL也是一个候选对象，但其默认使用的AES-CCM模式和crypto由一
 可能需要注意的信息和情况包括：
 * 基本算法是aes-256-cbc， 但需要使用随机iv和salt。
 * salt是一个字符串，但iv在两边都是字节数组或者buffer。
+* 这里约定IV为两个salt的拼装，简化处理和传输
 * 注意结果编码
-
+* 传输结果的约定格式为： 密文,盐,轮次
+* 这里使用了密码衍生的方式，而非直接使用密钥
 
 # 服务器到客户端
 
@@ -87,12 +89,43 @@ SJCL也是一个候选对象，但其默认使用的AES-CCM模式和crypto由一
 
 我们现在假设服务端和客户端已经具有共享的密码或者密钥。整个加密过程，可以分为以下几个阶段。
 
-## 服务端处理
+## 服务端操作
+
+    // 生成服务器盐和密钥
+    let salt3 = crypto.randomBytes(8).toString("hex");
+    let key3  = crypto.pbkdf2Sync(passwd, salt2, ITER, CLEN, null);
+    console.log("Key3:",key3.toString("hex"));
+
+    // 创建加密对象，并进行加密，加密结果为base64字符串
+    const cipher = crypto.createCipheriv('aes-256-cbc', key3, Buffer.from(salt3+salt3,"hex"));
+    let crypted = cipher.update(message, 'utf8', 'base64');
+    crypted += cipher.final('base64');
+
+    // 包装加密结果并传输给客户端
+    crypted = [crypted, salt3, ITER].join(",");
+    console.log("Server Cryptd:",crypted);
 
 
 ## 客户端处理
 
+    // 接受并分解接收到的内容
+    let [dtext3,salt4,it4] = crypted.split(",");
+    // 生成密钥
+    let key4 = CryptoJS.PBKDF2(passwd, salt4, { keySize: 256/CLEN, iterations: parseInt(it4) }); 
+    console.log("Key4:",key4.toString());
+
+    // 使用密钥解密，注意iv的生成方式，使用两个盐
+    let decrypted4 = CryptoJS.AES.decrypt(dtext3, key4, {
+        iv: CryptoJS.enc.Hex.parse(salt4+salt4),
+        padding: CryptoJS.pad.Pkcs7,
+        mode: CryptoJS.mode.CBC
+    });
+
+    // 重新转码，还原为字符串原文
+    decrypted4 =  decrypted4.toString(CryptoJS.enc.Utf8);
+    console.log("Decrypted:",decrypted); 
 
 
+# 总结和分析
 
 
