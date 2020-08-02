@@ -128,4 +128,23 @@ SJCL也是一个候选对象，但其默认使用的AES-CCM模式和crypto由一
 
 # 总结和分析
 
+所涉及到的重要方法和参数包括：
+
+CryptoJS方面
+
+随机信息
+
+CryptoJS.lib.WordArray.random(8);
+
+密码衍生生成密钥，注意keySize，将决定加密算法位数
+
+CryptoJS.PBKDF2(passwd, salt, { keySize: 256/CLEN, iterations: ITER }); 
+
+AES信息加密，参数包括原文(UTF8字符串)、密钥对象、IV对象、填充模式和加密模式，长度由密钥长度觉得
+CryptoJS.AES.encrypt(message, key1, {
+  iv: iv.concat(iv), // two iv 
+  padding: CryptoJS.pad.Pkcs7,
+  mode: CryptoJS.mode.CBC
+});
+
 
