@@ -35,10 +35,94 @@ crypto也默认支持pbdfk2，这样两者在前后端有了相同算法的兼�
 推荐使用的加密算法和模式为: aes-128-ccm(AES对称加密算法，128位密钥长度，CCM模式)
 
 
-# 客户端
+# 客户端 - 服务器
+客户端使用sjcl加密信息，并将加密信息通过HTTP Request传输到服务端，进行解密，并完成后续业务。客户端和服务端使用相同的密码，通常由前序的密钥交换过程完成。
+
+
+## 参数和常数
+由于都使用JS，可以使用同一套参数和常数设置。
+
+    const 
+    PASSWD = "passwd",  // 密码
+    KLEN = 128, // 密钥长度
+    TLEN = 8, // Tag长度
+    ALGO = 'aes-128-ccm', // 算法
+    COPTION = { // 算法参数 
+        authTagLength: TLEN
+    },
+    ITER = 500 + Math.random()*500 | 0 ; // 轮次 500~999
+
+
+## 客户端
 客户端，当然使用sjcl加密。但在进行加密操作前，需要进行一些精心设置和参数选择。基本过程如下：
 
+    // 准备加密数据
+    let ptext = JSON.stringify({
+        id: 1000,
+        name : "china中国"
+    });
 
+    // 生成盐，两个盐为iv，格式为word， 8位hex
+    let salt = sjcl.random.randomWords(1);
 
+    // 准备加密参数
+    let cp = { 
+        mode: "ccm",
+        iter: ITER,
+        ks: KLEN ,
+        ts: TLEN * 8,
+        salt: salt,
+        iv : salt.concat(salt)
+    };
 
-# 服务端
+    // 加密结果参数
+    let crp = {};
+    
+    //  执行加密
+    let cresult = sjcl.encrypt(PASSWD, ptext, cp, crp);
+
+    // 转换结果，其中密文为ct，base64格式
+    let oresult = JSON.parse(cresult);
+    
+    // 密钥和结果
+    console.log("Key:", sjcl.codec.hex.fromBits(crp.key));
+    console.log("CT",oresult.ct);
+
+    // 封装结果，供信息传输，格式为 密文，盐，轮次
+    let sresult = [oresult.ct,oresult.salt,ITER].join(",");
+
+## 服务端
+
+    // 传输内容，分割
+    let [ctext, salt2, iter2] = sresult.split(",");
+    // 转换盐值
+    salt2 = Buffer.from(salt2,"base64");
+
+    // 生成密钥,hash方法为sha256
+    let key2  = crypto.pbkdf2Sync(PASSWD, salt2, parseInt(iter2), KLEN/8 , "sha256");
+    console.log("Key2:", key2.toString("hex"));
+
+    // 转换密文为hex，分离加密内容和tag
+    let etext = Buffer.from(ctext,"base64").toString("hex");
+    let etag = etext.slice(-COPTION.authTagLength*2);
+    etext = etext.slice(0,-COPTION.authTagLength*2);
+    console.log("CrypedSjcl:",etext,etag);
+
+    // 生成iv和解密对象
+    let iv2 = Buffer.concat([salt2,salt2]);
+    const decipher = crypto.createDecipheriv(ALGO, key2, iv2 , COPTION);
+ 
+    // 设置 auth tag，解密，直接输出原文utf8
+    decipher.setAuthTag(Buffer.from(etag,"hex"));
+    let decrypted = decipher.update(etext, 'hex', 'utf8');
+    decrypted += decipher.final('utf8');
+
+    console.log("Decrypted:",decrypted);
+
+## 要点
+* 密钥可以从crp.key中获取
+* sjcl的ccm加密tag，直接附加到加密内容之后，长度由TLEN确定，但需要注意编码(可以转换为hex来处理)
+* crypto需要手动基于密码和设置生成密钥，可以检查和客户端密码是否相等
+* crypto解密时，需要指定创建option和setAuthTag。
+
+# 服务端 - 客户端
