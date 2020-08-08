@@ -47,8 +47,16 @@ crypto也默认支持pbdfk2，这样两者在前后端有了相同算法的兼�
     KLEN = 128, // 密钥长度
     TLEN = 8, // Tag长度
     ALGO = 'aes-128-ccm', // 算法
-    COPTION = { // 算法参数 
+    COPTION = { // crypto 算法参数 
         authTagLength: TLEN
+    },
+    CTEMPLE = { // sjcl信息模板
+        v : 1,
+        ks: KLEN,
+        ts: TLEN*8,
+        mode: "ccm",
+        adata:"",
+        cipher:"aes"
     },
     ITER = 500 + Math.random()*500 | 0 ; // 轮次 500~999
 
@@ -126,3 +134,57 @@ crypto也默认支持pbdfk2，这样两者在前后端有了相同算法的兼�
 * crypto解密时，需要指定创建option和setAuthTag。
 
 # 服务端 - 客户端
+当客户端发起请求时，服务端在业务处理完成后，使用crypto对业务数据进行加密，并响应给客户端，客户端收到响应后，在浏览器中使用sjcl进行解密，并开展业务。
+
+## 服务端
+服务端准备业务数据，初始化加密程序，并封装加密信息，响应给客户端。
+
+    // 服务端盐和iv
+    let salt3  = crypto.randomBytes(4);
+
+    // 基于盐、密码和设置生成密钥
+    let key3   = crypto.pbkdf2Sync(PASSWD, salt3, ITER, KLEN/8 , "sha256");
+    console.log("Key3:",key3.toString("hex"));
+
+    // 盐和iv
+    let iv3 = Buffer.concat([salt3,salt3]);
+    // 创建加密对象，基于key和iv
+    const cipher = crypto.createCipheriv(ALGO, key3, iv3, COPTION);
+    // 加密操作
+    let crypted = cipher.update(ptext, 'utf8', 'hex');
+    crypted += cipher.final('hex');
+    // 获取tag
+    let tag3 = cipher.getAuthTag().toString("hex");
+
+    // 拼接tag，转换并生成响应结果，base64格式
+    crypted = crypted+tag3;
+    crypted = Buffer.from(crypted,"hex").toString("base64");
+    let sresult4 = [crypted,salt3.toString("base64"),ITER].join(",");
+
+## 客户端
+客户端使用sjcl在浏览器中进行解密操作，输入为服务端加密后的响应信息。
+    
+    // 接收响应，分离密文，盐和轮次
+    let [etext4,salt4,iter4] = sresult4.split(",");
+
+    // 生成iv
+    let iv4 = sjcl.codec.base64.toBits(salt4);
+    iv4 = iv4.concat(iv4);
+    iv4 = sjcl.codec.base64.fromBits(iv4);
+    
+    // 基于一个加密模板，准备解密数据
+    let cobject = {...CTEMPLE,...{
+        iter: parseInt(iter4),
+        iv: iv4,
+        salt: salt4,
+        ct: etext4
+    }}
+
+    // 解密操作
+    let dresult = sjcl.decrypt(PASSWD, JSON.stringify(cobject));
+    console.log("SJCL Decryped:",dresult);
+
+
+
+
+
