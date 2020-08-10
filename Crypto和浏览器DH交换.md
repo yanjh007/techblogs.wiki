@@ -31,10 +31,14 @@
     function do_dh(data) {
         document.write("Server Key:<br/>" + data + "<br/><br/>");
 
+        // 计算共享密钥
         let spk = bigInt(data,16);
         let sk  = spk.modPow(vk,modulo);
+        sk = sk.toString(16);
 
-        document.write("Shared Key:<br/>" + sk.toString(16) + "<br/><br/>");
+        // 补0
+        if (sk.length<16) sk = ("0000000000000000"+sk).slice(-16);
+        document.write("Shared Key:<br/>" + sk + "<br/><br/>");
     }
 
 
@@ -59,8 +63,10 @@
         alice.setPrivateKey(DH.V,"hex");
         alice.setPublicKey(DH.K,"hex");
 
-        // 计算共享密钥
-        let skey = alice.computeSecret(fromHexString(param.ck));
-        console.log("Shared Key:", skey.toString("hex"));
+        // 计算共享密钥，输出响应
+        let skey = alice.computeSecret(param.ck,"hex","hex");
+        console.log("Shared Key:", skey);
         return { R:200, C: DH.K }
     }
+
+
