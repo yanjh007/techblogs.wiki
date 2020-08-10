@@ -41,3 +41,26 @@
 # 服务端实现
 服务端实现基于crypto的DiffieHellman对象。
 
+    // 常量、预选素数和预设公钥、私钥
+    const DH = {
+        G : "02", // generator
+        P : "98063f36c7a526c3", // prime
+        K : "578eaac72ed5e520", // public key
+        V : "432b7da518acea5a"  // private key
+    }
+
+    // 输出方法， param包括客户端提供的公钥，用于计算共享密钥
+    exports.dh = (param)=>{
+        // 创建DH对象
+        const alice = crypto.createDiffieHellman(DH.P,"hex",DH.G,"hex");
+
+        // 生成和设置密钥对
+        alice.generateKeys();
+        alice.setPrivateKey(DH.V,"hex");
+        alice.setPublicKey(DH.K,"hex");
+
+        // 计算共享密钥
+        let skey = alice.computeSecret(fromHexString(param.ck));
+        console.log("Shared Key:", skey.toString("hex"));
+        return { R:200, C: DH.K }
+    }
