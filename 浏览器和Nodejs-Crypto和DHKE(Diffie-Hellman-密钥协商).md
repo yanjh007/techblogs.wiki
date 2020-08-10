@@ -25,6 +25,7 @@
 * 服务端还是直接使用了Nodejs Crypto模块的DH相关实现
 * 浏览器端使用了自己的实现
 * 浏览器端，引用了第三方Bigint库来支持大整数的操作
+* 默认使用96位的质数作为P，Hex字符串长度为24为，G=2
 
 详细实现和代码如下：
 
@@ -39,7 +40,7 @@
     // 预定义Generator和Prime常数
     const 
     SG = "02",
-    SP = "98063f36c7a526c3", 
+    SP = "dc8c00f2d4b354c6eabd00b3", 
     SP1 = bigInt(SP,16).divide(10);
 
     // 基于预定义参数，生成对应的bigint对象，所有计算都基于大整数对象的方法进行    
@@ -69,7 +70,7 @@
         sk = sk.toString(16);
 
         // 可能需要补0
-        if (sk.length<16) sk = ("0000000000000000"+sk).slice(-16);
+        if (sk.length < 24) sk = (Array(24).fill(0).join('')+sk).slice(-24);
         document.write("Shared Key:<br/>" + sk + "<br/><br/>");
     }
 
@@ -80,15 +81,18 @@
     // 常量、预选素数和预设公钥、私钥
     const DH = {
         G : "02", // generator
-        P : "98063f36c7a526c3", // prime
-        K : "578eaac72ed5e520", // public key
-        V : "432b7da518acea5a"  // private key
+        P : "dc8c00f2d4b354c6eabd00b3", // prime
+        K : "6aa89298740bf8ed53502242", // public key
+        V : "6e4822e41c370f8f957fc11e"  // private key
     }
 
     // 输出方法， param包括客户端提供的公钥，用于计算共享密钥
     exports.dh = (param)=>{
-        // 创建DH对象
+        // 基于预制值创建DH对象
         const alice = crypto.createDiffieHellman(DH.P,"hex",DH.G,"hex");
+
+        // 动态生成方式为
+        const alice = crypto.createDiffieHellman(96);
 
         // 生成和设置密钥对
         alice.generateKeys();
