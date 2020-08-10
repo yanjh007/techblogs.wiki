@@ -27,6 +27,10 @@
 * 浏览器端，引用了第三方Bigint库来支持大整数的操作
 * 默认使用96位的质数作为P，Hex字符串长度为24为，G=2
 
+## 使用场景
+* 客户端和服务端AES密钥协商，多客户端(动态密钥)-单服务端(静态密钥)
+* 多个服务端密钥协商(使用DH Group)
+
 详细实现和代码如下：
 
 # 客户端实现
@@ -91,11 +95,13 @@
         // 基于预制值创建DH对象
         const alice = crypto.createDiffieHellman(DH.P,"hex",DH.G,"hex");
 
-        // 动态生成方式为
+        // 或者动态生成方式为
         const alice = crypto.createDiffieHellman(96);
 
         // 生成和设置密钥对
         alice.generateKeys();
+
+        // 使用预制密钥
         alice.setPrivateKey(DH.V,"hex");
         alice.setPublicKey(DH.K,"hex");
 
