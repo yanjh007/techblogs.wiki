@@ -17,9 +17,16 @@
 * 整个过程中P、G、Ap和Bp是公开的，Av和Bv是秘密的
 
 ## 实现中的工程问题
+DH算法操作本身比较简单，实际应用中的主要问题是需要考虑大整数的计算和处理，特别是在浏览环境中；其他还包括各种数据的编码、转换和传输过程中的兼容性。
+
 * Nodejs Crypto模块，提供了内置的DH对象和相关的支持
 * 浏览器端，似乎没有好用的DH实现库(使用复杂、文档缺乏)
 * 基于安全性的考虑，需要使用很大的整数，可能会超过浏览器默认的支持(2^53)
+
+使用大整数处理，需要考虑的问题包括：
+* 大整数和字符串(hex)之间的转换
+* 大整数的数学计算加减乘除、求幂、求余
+
 
 ## 解决方案和考虑
 * 服务端还是直接使用了Nodejs Crypto模块的DH相关实现
@@ -60,7 +67,7 @@
         vk  = bigInt.randBetween(SP1,SP1.multiply(9));
         // 基于私钥生成公钥
         pk  = base.modPow(vk, modulo);
-        // 返回密钥的Hex值
+        // 返回密钥的Hex值，如 6dd1d6e0faf1f7dbe282f0a9，92dc8e1307f007d763267003
         return [vk.toString(16),pk.toString(16)];
     }
 
@@ -73,10 +80,23 @@
         let sk  = spk.modPow(vk,modulo);
         sk = sk.toString(16);
 
-        // 可能需要补0
+        // 可能需要补0，如a2a2972ade96a15e793c89a8
         if (sk.length < 24) sk = (Array(24).fill(0).join('')+sk).slice(-24);
         document.write("Shared Key:<br/>" + sk + "<br/><br/>");
     }
+
+
+涉及的大整数计算（大整数对象）方法包括：
+
+* bigInt(): 从字符串生成大整数对象，一般为hex
+* modPow(): 大整数先幂后余
+这个方法是DH计算的核心，没错，bigint库直接提供了这个方法
+* divide(): 大整数除
+* multiply(): 大整数乘
+* randBetween(): 大整数范围随机数据
+我们使用这个方法在0.1和0.9之间随机选择整数作为私钥
+* toString(16): 大整数转换为字符串
+
 
 
 # 服务端实现
@@ -110,5 +130,31 @@
         console.log("Shared Key:", skey);
         return { R:200, C: DH.K }
     }
+
+所涉及的DH对象操作和方法包括：
+
+* createDiffieHellman(): 创建DH对象
+参数可以是质数长度，或者预制的P和G(默认为2)
+
+* getPrime(): 获取质数 
+如果是根据长度创建的DH对象，测方法获取其自动选择的大质数。
+
+* getGenerator(): 获取生成数
+如果不使用预置数据，生成数和质数应该以某种方式，传送给另一方
+
+* generateKeys(): 生成密钥对
+自动生成私钥和公钥数据
+
+* setPrivateKey(): 手动设置(预选)私钥，
+需要注意，设置私钥，似乎系统不会自动重新计算公钥，即现在没有方法可以从私钥得到对应的公钥
+
+* setPublicKey():  手动设置(预选)公钥
+本身意义不大，因为共享密钥计算只使用私钥
+
+* computeSecret()： 计算共享密钥
+
+所有方法都可以指定参数和编码方式，一般为hex。
+
+
 
 
