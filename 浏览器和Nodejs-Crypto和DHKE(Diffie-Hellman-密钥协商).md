@@ -98,9 +98,62 @@ DH算法操作本身比较简单，实际应用中的主要问题是需要考虑
 * toString(16): 大整数转换为字符串
 
 
+# 客户端实现(SJCL)
+在实现的过程中，突然发现平时经常使用的SJCL也有bigint的支持，经过研究发现，SJCL的实现更简单，而且不需要额外的bigint库。所以本章节讨论在其支持下的DH实现。
+实现的代码和分析如下：
 
+    const 
+    MLEN= 96, // length 
+    SP  = "dc8c00f2d4b354c6eabd00b3", // 预置质数，同服务端
+    MG  = new sjcl.bn("2"),
+    MP  = new sjcl.bn(SP), // 创建bn对象，默认输入为hex字符串
+    MP1 = new sjcl.bn(SP).halveM().halveM().halveM(), // random range min
+    MP7 = MP1.mul(7); // random range max
+
+    // 全局变量KEY
+    let VK,PK,SK;
+
+    // 补位方法
+    function pad(skey,klen = 24) {
+        if (skey.startsWith("0x")) skey = skey.slice(2);
+        return (skey.length < klen) ? (Array(klen).fill(0).join('')+skey).slice(-klen) : skey;
+    }
+
+    // 生成密钥对
+    function genKeys() {
+        while(1) { // 生成随机大整数，检查符合要求
+            VK = new sjcl.bn(sjcl.codec.hex.fromBits(sjcl.random.randomWords(MLEN/32)));
+            if (VK.greaterEquals(MP1) && MP7.greaterEquals(VK)) break;
+        }
+        // 计算公钥
+        PK = MG.powermod(VK,MP);
+        // 返回结果
+        return [VK.toString(),PK.toString()];
+    }
+
+    // 基于外部公钥data, 计算共享密钥，
+    function doDH(data) {
+        document.write("Server Key:<br/>" + data + "<br/><br/>");
+
+        let spk = new sjcl.bn(data);
+        SK  = spk.powermod(VK,MP).toString();
+        SK = pad(SK);
+
+        document.write("Shared Key:<br/>" + SK + "<br/><br/>");
+    }
+
+说明和要点如下：
+* sjcl.bn是SJCL的大整数对象，提供了常用大整数处理方法
+* new sjcl.bn(hex): 创建bn对象,输入为Hex字符串
+* b.powermode(): sjcl版本的先幂后余，参数和结果都为bn
+* bn.halveM(): bn没有内置整数除法，使用halveM(除2)来代替
+* bn.mul(): bn有整数乘法，这里用于确定取随机数的范围为 1/8 ~ 7/8
+* bn.greaterEquals(): bn没有提供范围随机数的生成方法，解决方案是随机生成一个给定位数的数值，并检查是否在范围之内
+* bn.toString(): 默认输出为0x开头的hex字符串，和其他系统交互时，需要裁剪和补位
+
+ 
 # 服务端实现
-服务端实现基于crypto的DiffieHellman对象。使用约定参数和预先计算好的服务端密钥对
+服务端实现基于crypto的DiffieHellman对象。使用约定参数和预先计算好的服务端密钥对。
 
     // 常量、预选素数和预设公钥、私钥
     const DH = {
