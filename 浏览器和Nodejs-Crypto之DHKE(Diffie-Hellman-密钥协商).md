@@ -44,7 +44,7 @@ DH算法操作本身比较简单，实际应用中的主要问题是需要考虑
 由于使用场景比较单纯，客户端实现基于自行编写的DH方法，但由于兼容性和功能性的需求，需要一个外部依赖BigInteger.js。
 可以使用CDN来引用。
 
-这里使用了预制的P和G（少一次信息交换），默认的G=2，简化问题，2是任何素质的原根。
+这里使用了预制的P和G（少一次信息交换），默认的G=2，简化问题，2是任何素数的原根。
 
     <script src="https://cdn.bootcdn.net/ajax/libs/big-integer/1.6.48/BigInteger.min.js"></script>
 
