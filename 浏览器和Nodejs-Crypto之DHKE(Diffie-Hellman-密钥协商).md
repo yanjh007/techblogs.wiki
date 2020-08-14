@@ -151,6 +151,15 @@ DH算法操作本身比较简单，实际应用中的主要问题是需要考虑
 * bn.greaterEquals(): bn没有提供范围随机数的生成方法，解决方案是随机生成一个给定位数的数值，并检查是否在范围之内
 * bn.toString(): 默认输出为0x开头的hex字符串，和其他系统交互时，需要裁剪和补位
 
+
+## 改进的随机私钥生成
+利用bn.random()方法，具体如下
+
+    // 设置最大值对象 MP-2000
+    MP1 = MP.sub(new sjcl.bn("2000")); // random max
+
+    // 生成随机数，+1000
+    VK = sjcl.bn.random(MP1).add(new sjcl.bn("1000"));
  
 # 服务端实现
 服务端实现基于crypto的DiffieHellman对象。使用约定参数和预先计算好的服务端密钥对。
