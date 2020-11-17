@@ -22,6 +22,32 @@ Webcrypto是Web标准，现代浏览器应有和支持的密码学工具箱。
 
 # 签名和验证
 
+经过测试和评估，签名验证主要采用以下算法和主要参数
+
+* 基础签名验证算法为ECDSA
+* 选择的曲线为P-384(对应secp384r1)
+* 摘要方式为SHA256
+
+## 注意信息！！
+默认的情况下，WebCrypto的签名和验证无法和NodeCrypto直接兼容，原因是默认情况下NodeCrypto使用ASN1编码来处理信息，而WebCrypto使用IEEE1363进行编码。
+当然，可以使用如ASN1库来进行编码的转换，但最简单的处理的方式是在Nodejs签名是，直接使用1363编码，这样可以直接在客户端进行验证；同样，在客户端签名后不做处理，传输到服务器端验证时，使用1363编码方式引入处理。这一操作的核心代码如下：
+
+`    
+    let sign1363 = crypto.sign("SHA256", Buffer.from(signData), {key: privateKey, dsaEncoding: "ieee-p1363"}).toString("base64");
+    console.log("sign1363:",sign1363, sign1363.length);
+
+`
+
+
+## 客户端密钥生成、导出和加载
+
+## 服务端密钥生成、导出和加载
+
+
+
+
+
+
 
 
 
